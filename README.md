@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# For you
 
-## Getting Started
+A 3D rose that grows, unfolds and blooms, with a few words tucked inside it.
 
-First, run the development server:
+## Make it yours
+
+Every word on the site is in **`src/content.ts`**: the opening line, the notes that appear
+when the flower is touched, and the letter. Edit that one file.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+While editing, `http://localhost:3000/?t=30` skips straight to the open flower
+(development only).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Put it online (Netlify)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The site builds to plain static files, so there is nothing to configure:
 
-## Learn More
+- **From a Git repo:** connect the repo in Netlify. `netlify.toml` already sets the
+  build command (`npm run build`) and the publish folder (`out`).
+- **Without Git:** run `npm run build`, then drag the `out` folder onto
+  <https://app.netlify.com/drop>.
 
-To learn more about Next.js, take a look at the following resources:
+## Where things live
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  content.ts              every word on the site
+  app/                    layout, fonts, page, global styles
+  components/
+    Experience.tsx        the flow: opening → bloom → notes → letter
+    ui/                   the opening screen, the caption, the letter
+    scene/                the 3D scene
+      Scene.tsx           canvas, camera, light
+      Rose.tsx            the plant and its bloom timeline
+      DriftingPetals.tsx  the loose petals in the background
+      materials.ts        petal and leaf materials, and their colour
+      sheetGeometry.ts    turns the maths below into a mesh
+  lib/rose/
+    sheets.ts             the engine: a surface that cups, rolls and bends
+    anatomy.ts            this rose: every petal, sepal and leaflet, closed and open
+    rose.check.mjs        self-check, `npm run check`
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The flower is not a model file. Each of its 36 petals is generated from a closed and an
+open pose in `anatomy.ts`, and the bloom is the blend between them. To change its shape,
+timing or colour, the places to look are `anatomy.ts` (shape), the timeline at the top of
+`Rose.tsx` (timing) and `paintPetal` in `materials.ts` (colour).

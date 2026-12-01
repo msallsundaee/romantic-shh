@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// The site is one static page with no server features, so it builds to plain files in `out/`.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
 };
 
 export default nextConfig;
