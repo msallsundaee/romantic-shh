@@ -14,6 +14,7 @@ const FLOWERS = 0.55; // where the flowers are: zooming in closes on this
 /** Frames the bouquet for any screen shape, zooms, and eases it aside while the letter is open. */
 export function Rig({ letter = false, still = false }: { letter?: boolean; still?: boolean }) {
   const shift = useRef(0);
+  const drop = useRef(0);
   useFrame(({ camera, size }, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = size.width / size.height;
@@ -22,7 +23,9 @@ export function Rig({ letter = false, still = false }: { letter?: boolean; still
     const zoom = zoomNow(dt, letter || still);
     const distance = far / zoom;
     const whole = CENTRE - 0.12 * (far * span - TALL); // on tall screens it sits above the middle
-    const y = THREE.MathUtils.lerp(whole, FLOWERS, THREE.MathUtils.smoothstep(zoom, 1, 2.2));
+    // On a tall landing screen the title sits above the bouquet, so it waits a little lower.
+    drop.current = THREE.MathUtils.damp(drop.current, still && aspect < 1 ? 1.1 : 0, 1.6, dt);
+    const y = THREE.MathUtils.lerp(whole, FLOWERS, THREE.MathUtils.smoothstep(zoom, 1, 2.2)) + drop.current;
     cam.position.set(0, y + distance * Math.sin(ELEVATION), distance * Math.cos(ELEVATION));
     cam.lookAt(0, y, 0);
 

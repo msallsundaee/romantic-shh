@@ -50,8 +50,8 @@ const fire = new THREE.ShaderMaterial({
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
       float head = 1.0 - aSpark.z / ${(TRAIL * LAG).toFixed(3)}; // 1 at the head, falling toward the tail's end
-      gl_PointSize = aSpark.w * (0.3 + 0.7 * head) * uScale / -mv.z;
-      vColor = mix(aColor, vec3(1.0), 0.4 * head * left) * left * sqrt(left) * head * head * 0.7;
+      gl_PointSize = aSpark.w * (0.3 + 0.7 * head) * uScale / max(-mv.z, 7.0); // stops swelling when the camera moves in close
+      vColor = aColor * (1.0 + 0.7 * head * left) * left * sqrt(left) * head * head * 0.75; // hottest at the head, when new
     }`,
   fragmentShader: glow.fragmentShader,
   blending: THREE.AdditiveBlending,
@@ -138,24 +138,26 @@ export function burst(at: THREE.Vector3, color: THREE.ColorRepresentation, count
 
 /** The bouquet's colours: blush, rose, wine, lilac, champagne, cream. */
 const FINALE = ["#f3c4cf", "#e58aa6", "#a81c3c", "#b9a3e0", "#e9cfa6", "#f4e9dc"];
-const BOUQUET = { halfW: 2.5, top: 2.5, bottom: -2.6 }; // the space the flowers take, which the sky fireworks keep out of
+const BOUQUET = { halfW: 2.5, top: 2.5 }; // the space the flowers take, which the sky fireworks keep out of
 
-/** One of the finale's fireworks: a larger shell with a slower, paler one inside it, somewhere in the open sky. */
+/** One of the finale's fireworks: a larger shell with a slower, paler one inside it, in the open sky beside or above the flowers. */
 function skyFirework() {
   const reach = Math.min(1, frame.halfW / 4); // smaller on a narrow screen
   const radius = 1.5 * reach;
-  for (let tries = 0; tries < 16; tries++) {
-    const behind = 0.8 + Math.random() * 2.8;
-    const halfW = frame.halfW * widen(behind) - radius;
-    const halfH = frame.halfH * widen(behind) - radius - 0.6;
-    spot.set((Math.random() * 2 - 1) * halfW, middle(behind) + (Math.random() * 2 - 1) * halfH, -behind);
-    const clear = Math.abs(spot.x) > BOUQUET.halfW + radius * 0.6 || spot.y > BOUQUET.top + radius * 0.7;
-    if (clear && spot.y > BOUQUET.bottom) break;
-  }
+  const behind = 0.8 + Math.random() * 2.8;
+  const edge = frame.halfW * widen(behind) - radius * 0.8; // how far out, and up, one can open and still be seen whole
+  const ceiling = middle(behind) + frame.halfH * widen(behind) - radius * 0.8;
+  const beside = edge - (BOUQUET.halfW + radius * 0.6); // room at the flowers' sides: a wide screen has it
+  const above = ceiling - (BOUQUET.top + radius * 0.35); // room over them: a tall screen has it
+  if (beside > 0.2 && (above < 0.2 || Math.random() < 0.7)) {
+    const x = BOUQUET.halfW + radius * 0.6 + Math.random() * beside;
+    spot.set(Math.random() < 0.5 ? -x : x, THREE.MathUtils.lerp(-1, Math.min(ceiling, 2.6), Math.random()), -behind);
+  } else spot.set((Math.random() * 2 - 1) * Math.min(edge, 2.2), ceiling - Math.random() * Math.max(above, 0), -behind);
+
   tint.set(FINALE[show.left % FINALE.length]).convertLinearToSRGB();
   shell(spot, tint, 54, 3.5 * reach, 1.7, 0.14, false);
-  shell(spot, tint.lerp(white, 0.55), 20, 1.7 * reach, 1.3, 0.11, false);
-  shell(spot, tint, 1, 0, 0.3, 1.6 * reach, false); // the flash it opens with
+  shell(spot, tint.lerp(white, 0.35), 20, 1.7 * reach, 1.3, 0.11, false);
+  shell(spot, tint.multiplyScalar(0.12), 1, 0, 0.35, 1.3 * reach, false); // the soft flash it opens with
 }
 
 /** Draws whatever is in the air: tap bursts, and the finale's fireworks. Idle, it does nothing at all. */

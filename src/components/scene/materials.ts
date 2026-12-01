@@ -80,7 +80,7 @@ export const stemMaterial = new THREE.MeshStandardMaterial({ color: "#476a38", r
 export const eyeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
 /** Satin: smooth, with a soft sheen across the folds. */
-export const ribbonMaterial = new THREE.MeshPhysicalMaterial({ color: "#7a1f3d", roughness: 0.34, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color("#f2a6bd"), side: THREE.DoubleSide });
+export const ribbonMaterial = new THREE.MeshPhysicalMaterial({ color: "#f6ece2", roughness: 0.3, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color("#ffffff"), side: THREE.DoubleSide });
 
 /** Wrapping paper: matt, and thin enough to glow where the light is behind it. */
 export const paperMaterial = translucent(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }), "#5a4038", "#3a3c5c");

@@ -168,10 +168,21 @@
   display: grid;
   justify-items: start;
   pointer-events: none;
+  isolation: isolate;
   /* Stems can swing behind these lines when the bouquet is turned. */
   text-shadow:
     0 0 1em var(--night),
     0 0 0.3em var(--night);
+}
+
+/* A pool of night behind the words, so they stay readable when the bouquet is zoomed in under them. */
+.caption::before {
+  content: "";
+  position: absolute;
+  inset: -3.5rem -4.5rem -3.5rem -7vw;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(5 5 7 / 0.78), rgb(5 5 7 / 0.5) 60%, transparent);
+  pointer-events: none;
 }
 
 .caption button {

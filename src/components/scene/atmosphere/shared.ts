@@ -20,7 +20,7 @@ export const calm = typeof window !== "undefined" && window.matchMedia("(prefers
  * width in world units where the bouquet stands, and how far back the camera sits at rest. Because it
  * ignores where the camera actually is, everything placed with it holds still when the camera zooms in.
  */
-export const frame = { aspect: 1.6, tan: 0.25, halfH: 3.5, halfW: 5.6, distance: 14 };
+export const frame = { aspect: 1.6, tan: 0.25, halfH: 3.5, halfW: 5.6, distance: 14, centre: -0.2 };
 
 export function measure(camera: THREE.Camera, size: { width: number; height: number }) {
   frame.tan = Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360);
@@ -28,12 +28,13 @@ export function measure(camera: THREE.Camera, size: { width: number; height: num
   frame.halfH = Math.max(3.5, 2.5 / frame.aspect); // the bouquet is given about 7 of height, or 5 of width
   frame.halfW = frame.halfH * frame.aspect;
   frame.distance = frame.halfH / frame.tan;
+  frame.centre = -0.2 - 0.12 * (2 * frame.halfH - 7); // on a tall screen the bouquet sits above the middle (as in Rig.tsx)
 }
 
 /** How much wider the view is `behind` world units past the bouquet than at the bouquet itself. */
 export const widen = (behind: number) => (frame.distance + behind) / frame.distance;
 /** The middle of the view at that depth: the camera looks slightly down, so it sinks with distance. */
-export const middle = (behind: number) => -0.4 - behind * 0.27;
+export const middle = (behind: number) => frame.centre - behind * 0.27;
 
 /** A quad that covers the screen whatever the camera is doing, at the very back of the depth range. */
 export const screenQuad = new THREE.PlaneGeometry(2, 2);

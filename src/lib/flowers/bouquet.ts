@@ -49,7 +49,7 @@ const ENTRIES: Entry[] = [
 /** Where the stems are gathered and tied. */
 export const TIE = new Vector3(0, -1.6, 0);
 const SPREAD = 41 * D; // how far from upright the outermost flowers lean
-const LEAN = 5 * D; // the whole dome is tipped toward the front, where the wrap is open
+const LEAN = 18 * D; // the whole dome is tipped toward the front, where the wrap is open
 const REACH = 2.6; // from the tie to a flower
 const BELOW = 1.75; // length of stem under the tie, inside the wrap
 const GOLDEN = 137.5 * D;

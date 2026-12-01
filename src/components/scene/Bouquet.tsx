@@ -17,7 +17,7 @@ import { Wrap } from "./Wrap";
 const LEAVES = { from: 0.2, gap: 0.15, seconds: 3.5 }; // the greenery loosens first
 const BLOOM = { from: 0.7, gap: 0.42 }; // then the flowers open in turn, from the middle outward
 
-const TILT = 0.2; // the bouquet is offered a little toward the viewer
+const TILT = 0.12; // the bouquet is offered a little toward the viewer
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
 const UP = new THREE.Vector3(0, 1, 0);

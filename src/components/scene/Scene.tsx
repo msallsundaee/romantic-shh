@@ -30,6 +30,9 @@ export type SceneProps = {
   onTouch: (flower: FlowerId, at: { x: number; y: number }) => void;
 };
 
+const MOON = new THREE.Color("#9fb0e6");
+const LANTERN = new THREE.Color("#ffe4cc");
+
 /** Lantern-warm from the front, moon-cool from behind. Before it is opened, only the moon. */
 function Lights({ playing }: { playing: boolean }) {
   const key = useRef<THREE.DirectionalLight>(null!);
@@ -38,8 +41,9 @@ function Lights({ playing }: { playing: boolean }) {
   useFrame(({ scene }, dt) => {
     // Holding the landing control brings the light up; letting go lets it fall again.
     lit.current = THREE.MathUtils.damp(lit.current, playing ? 1 : signals.charge * 0.8, playing ? 1.4 : 7, dt);
-    key.current.intensity = THREE.MathUtils.lerp(0.1, 4, lit.current);
-    sky.current.intensity = THREE.MathUtils.lerp(0.12, 0.85, lit.current);
+    key.current.intensity = THREE.MathUtils.lerp(0.45, 4, lit.current);
+    key.current.color.lerpColors(MOON, LANTERN, lit.current); // cool moonlight in the dark, so whites stay white
+    sky.current.intensity = THREE.MathUtils.lerp(0.2, 0.85, lit.current);
     scene.environmentIntensity = THREE.MathUtils.lerp(0.04, 0.3, lit.current);
   });
   return (

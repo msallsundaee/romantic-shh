@@ -42,6 +42,7 @@ export type Sheet = {
   ruffle: number; // waviness of the margin, grows as the sheet opens
   rMin: number; // floor for the distance `cup` is measured against
   rollFrom?: number; // the margins start rolling back past this fraction of the half-width (default 0.55)
+  slant?: number; // cut the tip on the diagonal: one side this much shorter than the other (a ribbon's end)
   round?: boolean; // curl round the upright axis rather than round the sheet's own spine: a cone, not a petal
   pleats?: [count: number, depth: number]; // folds fanning out from the base, deepening toward the tip (gathered paper)
   seed: number;
@@ -138,7 +139,8 @@ export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
           const au = Math.abs(u);
           const side = u < 0 ? -1 : 1;
 
-          const f = clamp01(v - sh.droop * lag[j] * v * v) * M;
+          const cut = sh.slant ? (1 + sh.slant * u) / (1 + Math.abs(sh.slant)) : 1;
+          const f = clamp01((v - sh.droop * lag[j] * v * v) * cut) * M;
           const j0 = Math.min(f | 0, M - 1) * 4;
           const fr = f - j0 / 4;
           const sRho = sp[j0] + (sp[j0 + 4] - sp[j0]) * fr;
