@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildSheets, type Sheet } from "@/lib/rose/sheets";
+import { buildSheets, type Sheet } from "@/lib/flowers/sheets";
 
 /** A set of sheets as one mesh geometry, with a `pose` that re-shapes it in place. */
 export function sheetGeometry(

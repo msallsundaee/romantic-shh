@@ -1,10 +1,14 @@
 :root {
-  --paper: #f5ece2;
-  --ink: #4b3136;
-  --ink-soft: #6f4d52; /* 4.5:1 even over the blush corner */
-  --rose: #b5506a;
+  --night: #050507;
+  --text: #f5ede4; /* ivory */
+  --soft: #b3a79e; /* 8.7:1 on night */
+  --accent: #e9cfa6; /* champagne: the one colour that means "you can press this" */
+  --blush: #e9aebd;
+  --tag: #f6efe6; /* the paper a note is written on */
+  --tag-ink: #2a1f24;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  color-scheme: light;
+  --script: var(--font-script), "Snell Roundhand", "Apple Chancery", cursive;
+  color-scheme: dark;
 }
 
 *,
@@ -13,32 +17,28 @@
   box-sizing: border-box;
   margin: 0;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink-soft) 38%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--soft) 40%, transparent) transparent;
 }
 
 html {
   height: 100%;
-  background: #f1e3d8;
+  background: var(--night); /* the canvas paints the dark; this is what shows before it mounts */
   -webkit-text-size-adjust: 100%;
 }
 
-/* Ivory plaster lit from the upper left, with a faint blush shade in the far corner. */
 body {
   height: 100%;
   overflow: hidden;
-  color: var(--ink);
-  font-family: var(--font-serif), "Iowan Old Style", Georgia, serif;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  font-optical-sizing: auto;
+  color: var(--text);
+  background: var(--night);
+  font-family: var(--font-text), "Iowan Old Style", Georgia, serif;
+  font-size: 1.1875rem; /* Cormorant runs small */
+  font-weight: 500;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
-  background:
-    radial-gradient(120% 90% at 22% 12%, #fbf4ea 0%, rgb(251 244 234 / 0) 62%),
-    radial-gradient(95% 80% at 88% 96%, #e6c9c0 0%, rgb(230 201 192 / 0) 66%),
-    #f1e3d8;
 }
 
 button {
@@ -52,12 +52,12 @@ button {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--rose) 26%, var(--paper));
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--night);
 }
 
 :focus-visible {
-  outline: 1.5px solid var(--rose);
+  outline: 1.5px solid var(--accent);
   outline-offset: 5px;
-  border-radius: 2px;
+  border-radius: 4px;
 }

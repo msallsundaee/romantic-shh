@@ -1,91 +1,110 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PresentationControls } from "@react-three/drei";
 import * as THREE from "three";
 import { content } from "@/content";
-import { DriftingPetals } from "./DriftingPetals";
+import type { FlowerId } from "@/lib/flowers/ids";
+import { Atmosphere } from "./atmosphere";
+import { Bouquet } from "./Bouquet";
 import { KEY_LIGHT, RIM_LIGHT } from "./materials";
-import { Rose, type RoseProps } from "./Rose";
+import { Rig } from "./Rig";
+import { signals } from "./signals";
+import { attachZoom } from "./zoom";
 
-export type SceneProps = RoseProps & {
-  /** The letter is open: the flower drifts aside to make room for it. */
+export type SceneProps = {
+  /** False on the landing screen: the bouquet waits in the dark, in bud. */
+  playing: boolean;
+  /** Increment to replay from the very start. */
+  run: number;
+  /** The letter is open: the bouquet drifts aside (left on wide screens, up on tall ones). */
   letter: boolean;
+  /** Every note has been found: the sky answers. */
+  finale: boolean;
+  /** Development only: seconds to skip into the timeline. */
+  startAt?: number;
+  /** Fires once per run, when the whole bouquet is open. */
+  onBloomed: () => void;
+  /** A flower was tapped: which one, and where in viewport CSS pixels. */
+  onTouch: (flower: FlowerId, at: { x: number; y: number }) => void;
 };
 
-const ELEVATION = (22 * Math.PI) / 180; // we look slightly down, into the flower
-
-/** Frames the flower for any screen shape, and eases it aside while the letter is open. */
-function Rig({ letter }: { letter: boolean }) {
-  const shift = useRef(0);
-  useFrame(({ camera, size, scene }, dt) => {
-    const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / size.height;
-    const span = 2 * Math.tan((cam.fov * Math.PI) / 360); // visible height per unit of distance
-    const distance = Math.max(4.7 / span, 3.3 / (span * aspect)); // fit the bloom's height when wide, its width when tall
-    const y = 0.4 - 0.1 * distance * span; // the bloom sits a little above centre
-    cam.position.set(0, y + distance * Math.sin(ELEVATION), distance * Math.cos(ELEVATION));
-    cam.lookAt(0, y, 0);
-
-    shift.current = THREE.MathUtils.damp(shift.current, letter ? 0.2 : 0, 1.5, dt);
-    const wide = aspect > 1;
-    cam.setViewOffset(size.width, size.height, wide ? shift.current * size.width : 0, wide ? 0 : shift.current * size.height, size.width, size.height);
-
-    const fog = scene.fog as THREE.Fog; // the haze begins just behind the flower
-    fog.near = distance + 1.3;
-    fog.far = distance + 7.5;
+/** Lantern-warm from the front, moon-cool from behind. Before it is opened, only the moon. */
+function Lights({ playing }: { playing: boolean }) {
+  const key = useRef<THREE.DirectionalLight>(null!);
+  const sky = useRef<THREE.HemisphereLight>(null!);
+  const lit = useRef(0);
+  useFrame(({ scene }, dt) => {
+    // Holding the landing control brings the light up; letting go lets it fall again.
+    lit.current = THREE.MathUtils.damp(lit.current, playing ? 1 : signals.charge * 0.8, playing ? 1.4 : 7, dt);
+    key.current.intensity = THREE.MathUtils.lerp(0.1, 4, lit.current);
+    sky.current.intensity = THREE.MathUtils.lerp(0.12, 0.85, lit.current);
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.04, 0.3, lit.current);
   });
-  return null;
-}
-
-export default function Scene({ letter, ...rose }: SceneProps) {
-  // Without WebGL the canvas would throw and take the whole page with it; say so instead.
-  const supported = useMemo(() => !!document.createElement("canvas").getContext("webgl2"), []);
-  if (!supported)
-    return <p style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: "2rem", textAlign: "center", fontStyle: "italic" }}>{content.unsupported}</p>;
-
   return (
-    <Canvas
-      shadows="percentage"
-      dpr={[1, 2]}
-      camera={{ fov: 28, near: 1, far: 60 }}
-      gl={{ alpha: true, antialias: true }}
-      frameloop={rose.playing ? "always" : "demand"}
-      onCreated={({ gl }) => {
-        gl.toneMapping = THREE.NeutralToneMapping; // keeps the pinks pink
-        gl.toneMappingExposure = 1.12;
-      }}
-    >
-      <fog attach="fog" args={["#f1e4da", 10, 22]} />
-      <Rig letter={letter} />
-
-      <hemisphereLight args={["#ffe9e2", "#f0a8a6", 0.3]} />
+    <>
+      <hemisphereLight ref={sky} args={["#a79ca6", "#5a3a44", 0.12]} />
       <directionalLight
+        ref={key}
         position={KEY_LIGHT}
-        color="#ffe6cc"
-        intensity={4.4}
+        color="#ffe4cc"
+        intensity={0.1}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={3}
       >
-        <orthographicCamera attach="shadow-camera" args={[-2.6, 2.6, 2.6, -3.6, 1, 16]} />
+        <orthographicCamera attach="shadow-camera" args={[-3.8, 3.8, 3.8, -4.8, 1, 22]} />
       </directionalLight>
-      <directionalLight position={RIM_LIGHT} color="#ffc2ad" intensity={1.8} />
+      <directionalLight position={RIM_LIGHT} color="#c3c8f0" intensity={1.1} />
+    </>
+  );
+}
+
+/** Wheel and pinch zoom on the canvas. Reports pinching, so a pinch does not also spin the bouquet. */
+function Zoom({ onPinch }: { onPinch: (active: boolean) => void }) {
+  const canvas = useThree((three) => three.gl.domElement);
+  useEffect(() => attachZoom(canvas, onPinch), [canvas, onPinch]);
+  return null;
+}
+
+export default function Scene({ letter, finale, ...bouquet }: SceneProps) {
+  const [pinching, setPinching] = useState(false);
+
+  // Without WebGL the canvas would throw and take the whole page with it; say so instead.
+  const supported = useMemo(() => !!document.createElement("canvas").getContext("webgl2"), []);
+  if (!supported)
+    return <p style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: "2rem", textAlign: "center" }}>{content.unsupported}</p>;
+
+  return (
+    <Canvas
+      shadows="percentage"
+      dpr={[1, 2]}
+      camera={{ fov: 28, near: 0.5, far: 80 }}
+      gl={{ antialias: true }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.NeutralToneMapping; // keeps the colours true
+        gl.toneMappingExposure = 1.1;
+      }}
+    >
+      <color attach="background" args={["#050507"]} />
+      <Rig letter={letter} still={!bouquet.playing} />
+      <Zoom onPinch={setPinching} />
+      <Atmosphere finale={finale} />
+      <Lights playing={bouquet.playing} />
 
       {/* A small painted sky for soft reflections: no image to download. */}
-      <Environment resolution={64} environmentIntensity={0.28}>
-        <color attach="background" args={["#f3cfcb"]} />
-        <Lightformer form="rect" intensity={3} color="#ffe0bd" position={[-5, 4, 3]} scale={8} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={1.5} color="#ffc7bb" position={[5, 1, -4]} scale={6} target={[0, 0, 0]} />
+      <Environment resolution={64}>
+        <color attach="background" args={["#241a3d"]} />
+        <Lightformer form="rect" intensity={3} color="#ffd9b8" position={[-5, 4, 3]} scale={8} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={2} color="#8ea2ff" position={[5, 1, -4]} scale={6} target={[0, 0, 0]} />
       </Environment>
 
-      <PresentationControls global speed={1.3} polar={[-0.3, 0.35]} azimuth={[-Infinity, Infinity]}>
-        <Rose {...rose} />
+      <PresentationControls enabled={!pinching} global speed={1.3} polar={[-0.2, 0.3]} azimuth={[-Infinity, Infinity]}>
+        <Bouquet {...bouquet} />
       </PresentationControls>
-      <DriftingPetals />
     </Canvas>
   );
 }

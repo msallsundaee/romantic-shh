@@ -4,15 +4,17 @@ import dynamic from "next/dynamic";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { content } from "@/content";
+import { FLOWER_IDS, type FlowerId } from "@/lib/flowers/ids";
 import { Caption } from "./ui/Caption";
-import { Intro } from "./ui/Intro";
+import { Landing } from "./ui/Landing";
 import { Letter } from "./ui/Letter";
+import { Note } from "./ui/Note";
 import styles from "./Experience.module.css";
 
 const Scene = dynamic(() => import("@/components/scene/Scene"), { ssr: false });
 
-// Development only: /?t=30 skips thirty seconds into the bloom, so the words can be
-// edited without sitting through it. In a production build this always returns null.
+// Development only: /?t=30 skips thirty seconds in, so the words can be edited without
+// sitting through the opening. In a production build this always returns null.
 const subscribe = () => () => {};
 const readSkip = () => {
   if (process.env.NODE_ENV !== "development") return null;
@@ -20,21 +22,34 @@ const readSkip = () => {
   return t === null ? null : Number(t) || 0;
 };
 
+type Popped = { key: number; flower: FlowerId; x: number; y: number };
+
 export function Experience() {
   const skip = useSyncExternalStore(subscribe, readSkip, () => null);
   const [pressed, setPressed] = useState(false);
   const [bloomed, setBloomed] = useState(false);
-  const [touches, setTouches] = useState(0);
+  const [found, setFound] = useState<FlowerId[]>([]);
+  const [note, setNote] = useState<Popped | null>(null);
   const [letter, setLetter] = useState(false);
-  const [returned, setReturned] = useState(false); // back from the letter: skip the slow entrance, restore focus
+  const [returned, setReturned] = useState(false); // back from the letter: skip the entrance, restore focus
   const [run, setRun] = useState(0);
   const [veiled, setVeiled] = useState(false); // the stage is faded out between runs
 
   const opened = pressed || skip !== null;
+  const live = bloomed && !letter && !veiled;
   const onBloomed = useCallback(() => setBloomed(true), []);
+  const dropNote = useCallback(() => setNote(null), []);
 
-  const touch = () => {
-    if (bloomed && !letter && !veiled) setTouches((n) => n + 1);
+  const reveal = (flower: FlowerId, at: { x: number; y: number }) => {
+    if (!live) return;
+    setNote({ key: performance.now(), flower, ...at });
+    setFound((flowers) => (flowers.includes(flower) ? flowers : [...flowers, flower]));
+  };
+
+  // The keyboard's way in: the next note nobody has found yet, shown over the middle of the bouquet.
+  const revealNext = () => {
+    const next = FLOWER_IDS.find((flower) => !found.includes(flower));
+    if (next) reveal(next, { x: window.innerWidth / 2, y: window.innerHeight * 0.4 });
   };
 
   const replay = () => {
@@ -42,39 +57,42 @@ export function Experience() {
     window.setTimeout(() => {
       setRun((n) => n + 1);
       setBloomed(false);
-      setTouches(0);
+      setFound([]);
+      setNote(null);
       setLetter(false);
       setReturned(false);
       setVeiled(false);
-    }, 900);
+    }, 500);
   };
 
   return (
     <MotionConfig reducedMotion="user">
       <main className={styles.root}>
-        <div className={styles.light} data-on={opened} style={skip !== null ? { transition: "none" } : undefined} />
-        <div className={styles.grain} />
-        <div className={styles.stage} data-on={opened && !veiled} role="img" aria-label={content.flowerLabel}>
+        {/* The scene paints its own night, so it is there from the first frame, behind the landing too. */}
+        <div className={styles.stage} data-veiled={veiled} role="img" aria-label={content.flowerLabel}>
           <Scene
             playing={opened}
             run={run}
-            pulse={touches}
             letter={letter}
+            finale={found.length === FLOWER_IDS.length}
             startAt={skip ?? undefined}
             onBloomed={onBloomed}
-            onTouch={touch}
+            onTouch={reveal}
           />
         </div>
 
         <AnimatePresence mode="wait">
-          {!opened && <Intro key="intro" onOpen={() => setPressed(true)} />}
-          {bloomed && !letter && !veiled && (
+          {!opened && <Landing key="landing" onOpen={() => setPressed(true)} />}
+          {live && (
             <Caption
               key="caption"
-              touches={touches}
+              found={found.length}
               returned={returned}
-              onTouch={touch}
-              onLetter={() => setLetter(true)}
+              onNext={revealNext}
+              onLetter={() => {
+                setNote(null);
+                setLetter(true);
+              }}
               onReplay={replay}
             />
           )}
@@ -88,6 +106,10 @@ export function Experience() {
             />
           )}
         </AnimatePresence>
+
+        <div aria-live="polite">
+          <AnimatePresence>{note && live && <Note key={note.key} flower={note.flower} x={note.x} y={note.y} onDone={dropNote} />}</AnimatePresence>
+        </div>
       </main>
     </MotionConfig>
   );

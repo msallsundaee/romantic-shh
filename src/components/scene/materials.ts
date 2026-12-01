@@ -1,10 +1,9 @@
 import * as THREE from "three";
-import { PETALS } from "@/lib/rose/anatomy";
-import { clamp01, rng, smooth } from "@/lib/rose/sheets";
+import { rng } from "@/lib/flowers/sheets";
 
 /** Where the two lights sit. The flower turns; the light never does. */
-export const KEY_LIGHT = new THREE.Vector3(-5, 3.4, 2.4); // low golden sun, raking in from the left
-export const RIM_LIGHT = new THREE.Vector3(4, 3, -4); // warm kicker from behind
+export const KEY_LIGHT = new THREE.Vector3(-4.5, 4.2, 5); // lantern-warm, from the front left
+export const RIM_LIGHT = new THREE.Vector3(4, 3.5, -5); // moon-cool, from behind
 
 // Petals and leaves are thin: lit from behind, they glow. This adds the light coming
 // *through* a surface to what the standard material already reflects.
@@ -65,8 +64,8 @@ export const petalMaterial = translucent(
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color("#ffb0b6"),
   }),
-  "#6e2c3c",
-  "#8a3a50",
+  "#55463c",
+  "#40425e",
 );
 
 export const leafMaterial = translucent(
@@ -77,50 +76,11 @@ export const leafMaterial = translucent(
 
 export const stemMaterial = new THREE.MeshStandardMaterial({ color: "#476a38", roughness: 0.55 });
 
-/* ── Colour, painted per vertex ───────────────────────────────────────────── */
+/** The eye of a daisy or sunflower. */
+export const eyeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
-const hex = (h: string) => new THREE.Color(h);
-const deepRose = hex("#b02f58");
-const rose = hex("#ea5f86");
-const blush = hex("#fcd3da");
-const peach = hex("#fdd2b4");
-const champagne = hex("#fbe8d2");
-const ivory = hex("#fff3ec");
-const base = new THREE.Color();
+/** Satin: smooth, with a soft sheen across the folds. */
+export const ribbonMaterial = new THREE.MeshPhysicalMaterial({ color: "#7a1f3d", roughness: 0.34, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color("#f2a6bd"), side: THREE.DoubleSide });
 
-/** u runs -1..1 across the petal, v 0..1 from its base to its tip. */
-export function paintPetal(n: number, u: number, v: number, out: THREE.Color) {
-  const t = n / (PETALS - 1); // 0 at the heart, 1 on the outside
-  const warmth = 0.5 + 0.5 * Math.sin(n * 2.4); // no two petals take the peach the same way
-  out.copy(rose).lerp(blush, smooth(0.05, 0.7, t)); // rosier toward the heart
-  out.lerp(peach, 0.34 * smooth(0.2, 1, t) * warmth);
-  out.multiplyScalar(0.94 + 0.09 * Math.sin(n * 5.3 + 1)); // and each sits a shade apart from its neighbours
-  base.copy(deepRose).lerp(out, 0.25 + 0.35 * t);
-  out.lerpColors(base, out, smooth(0, 0.6, v)); // deeper where the petal joins the flower
-  out.lerp(champagne, 0.4 * smooth(0.45, 1, v) * t);
-
-  // Light that reaches the depths has bounced off other petals: darker, but richer, never grey.
-  const depth = clamp01((1 - smooth(0, 0.6, v)) * (1 - 0.45 * t) + 0.3 * (1 - t) * (1 - t));
-  const e = 1 + 1.6 * depth;
-  out.setRGB(Math.pow(out.r, e), Math.pow(out.g, e), Math.pow(out.b, e)).multiplyScalar(1 - 0.2 * depth);
-
-  // Ivory along the lip, and only a breath of it down the sides, which roll away from the light.
-  const edge = Math.min(1, smooth(0.7, 1, v * v * v) + 0.3 * smooth(0.8, 1, Math.abs(u)));
-  out.lerp(ivory, (0.35 + 0.45 * t) * edge);
-}
-
-const sepalGreen = hex("#45652f");
-const sepalTip = hex("#6f8a48");
-
-export function paintSepal(_n: number, u: number, v: number, out: THREE.Color) {
-  out.copy(sepalGreen).lerp(sepalTip, 0.6 * smooth(0.3, 1, Math.max(Math.abs(u), v)));
-}
-
-const leafDark = hex("#2f5633");
-const leafGreen = hex("#4c7a42");
-const leafVein = hex("#86a765");
-
-export function paintLeaf(_n: number, u: number, v: number, out: THREE.Color) {
-  out.copy(leafDark).lerp(leafGreen, smooth(0, 0.9, Math.abs(u)) * 0.8 + 0.2 * v);
-  out.lerp(leafVein, 0.55 * (1 - smooth(0, 0.14, Math.abs(u))) * (1 - 0.6 * v)); // midrib
-}
+/** Wrapping paper: matt, and thin enough to glow where the light is behind it. */
+export const paperMaterial = translucent(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.88 }), "#5a4038", "#3a3c5c");

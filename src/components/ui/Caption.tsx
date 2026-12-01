@@ -1,49 +1,62 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { content } from "@/content";
-import { dissolve, fadeOut, reveal } from "./motion";
+import { FLOWER_IDS } from "@/lib/flowers/ids";
+import { fadeOut, rise } from "./motion";
 import styles from "./ui.module.css";
 
 type Props = {
-  touches: number;
-  returned: boolean; // coming back from the letter: no slow entrance, focus goes back to its link
-  onTouch: () => void;
+  found: number;
+  returned: boolean; // coming back from the letter: no entrance delay, focus goes back to its button
+  onNext: () => void;
   onLetter: () => void;
   onReplay: () => void;
 };
 
-export function Caption({ touches, returned, onTouch, onLetter, onReplay }: Props) {
-  const wait = returned ? 0 : 1.2;
+export function Caption({ found, returned, onNext, onLetter, onReplay }: Props) {
+  const total = FLOWER_IDS.length;
+  const all = found === total;
+  const letter = found >= content.letterAfter; // the letter is offered early; the hunt goes on
+  const wait = returned ? 0 : 0.6;
   return (
     <motion.section className={styles.caption} exit={fadeOut}>
-      <motion.p className={styles.always} {...reveal(wait)}>
-        {content.bloomed}
-      </motion.p>
+      <AnimatePresence mode="wait">
+        <motion.p key={all ? "all" : letter ? "letter" : "open"} className={styles.say} {...rise(wait)} exit={fadeOut}>
+          {all ? content.allFound : letter ? content.letterReady : content.bloomed}
+        </motion.p>
+      </AnimatePresence>
+      {!all && (
+        <motion.p className={styles.hint} {...rise(wait + 0.4)}>
+          {content.hint}
+          <small className={styles.zoom}>{content.zoomHint}</small>
+        </motion.p>
+      )}
 
-      {/* The hint, then a note for every touch. Both are buttons, so the keyboard can touch the flower too. */}
-      <div className={styles.slot} aria-live="polite">
-        <AnimatePresence mode="wait">
-          {touches === 0 ? (
-            <motion.button key="hint" type="button" className={styles.hint} onClick={onTouch} {...reveal(wait + 2.5)} exit={dissolve}>
-              {content.hint}
-            </motion.button>
-          ) : (
-            <motion.button key={touches} type="button" className={styles.note} onClick={onTouch} {...reveal()} exit={dissolve}>
-              {content.notes[(touches - 1) % content.notes.length]}
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </div>
+      <motion.div className={styles.progress} {...rise(wait + 0.8)}>
+        <span className={styles.marks} aria-hidden="true">
+          {FLOWER_IDS.map((id, i) => (
+            <i key={id} className={styles.mark} data-on={i < found} />
+          ))}
+        </span>
+        <span className={styles.count}>{content.counter(found, total)}</span>
+      </motion.div>
 
-      <div className={styles.actions}>
-        {touches > 0 && (
-          <motion.button type="button" className={styles.link} onClick={onLetter} autoFocus={returned} {...reveal(returned ? 0 : 1)}>
+      {/* One outlined action at a time. "Next flower" keeps its place in the page when the letter
+          takes over as the main one, so a keyboard stepping through the notes never loses focus. */}
+      <motion.div className={styles.actions} {...rise(wait + 1)}>
+        {letter && (
+          <button key="letter" type="button" className={styles.primary} onClick={onLetter} autoFocus={returned}>
             {content.letterOpen}
-          </motion.button>
+          </button>
         )}
-        <motion.button type="button" className={styles.link} onClick={onReplay} {...reveal(wait + 2.5)}>
+        {!all && (
+          <button key="next" type="button" className={letter ? styles.quiet : styles.primary} onClick={onNext}>
+            {content.nextNote}
+          </button>
+        )}
+        <button key="replay" type="button" className={styles.quiet} onClick={onReplay}>
           {content.replay}
-        </motion.button>
-      </div>
+        </button>
+      </motion.div>
     </motion.section>
   );
 }

@@ -4,7 +4,7 @@ import { content } from "@/content";
 import { ease, fadeOut, line, lines } from "./motion";
 import styles from "./ui.module.css";
 
-// Not a dialog: the letter is written straight onto the air beside the flower.
+// Not a dialog: the letter is written straight onto the night beside the bouquet.
 export function Letter({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLElement>(null);
 
@@ -28,7 +28,7 @@ export function Letter({ onClose }: { onClose: () => void }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={fadeOut}
-      transition={{ duration: 1.4, ease }}
+      transition={{ duration: 0.6, ease }}
     >
       <div className={styles.scroll}>
         <motion.div className={styles.page} variants={lines} initial="hidden" animate="show">
@@ -43,7 +43,7 @@ export function Letter({ onClose }: { onClose: () => void }) {
           <motion.p className={styles.signature} variants={line}>
             {signature}
           </motion.p>
-          <motion.button type="button" className={styles.link} onClick={onClose} variants={line}>
+          <motion.button type="button" className={styles.primary} onClick={onClose} variants={line}>
             {content.letterClose}
           </motion.button>
         </motion.div>

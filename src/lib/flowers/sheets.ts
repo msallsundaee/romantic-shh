@@ -41,12 +41,15 @@ export type Sheet = {
   spiral: number; // one side cups tighter than the other, so neighbours tuck under each other
   ruffle: number; // waviness of the margin, grows as the sheet opens
   rMin: number; // floor for the distance `cup` is measured against
+  rollFrom?: number; // the margins start rolling back past this fraction of the half-width (default 0.55)
+  round?: boolean; // curl round the upright axis rather than round the sheet's own spine: a cone, not a petal
+  pleats?: [count: number, depth: number]; // folds fanning out from the base, deepening toward the tip (gathered paper)
   seed: number;
   m: ArrayLike<number>; // column-major 4x4 placing the sheet (x = outward, y = up, z = across)
 };
 
 const M = 32; // spine samples
-const ROLL_FROM = 0.55; // margins start rolling back past this fraction of the half-width
+const ROLL_FROM = 0.55;
 
 export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
   const cols = nu + 1;
@@ -111,6 +114,7 @@ export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
       const cup = lerp(a.cup, b.cup, k);
       const roll = lerp(a.roll, b.roll, k);
       const ruffle = sh.ruffle * k;
+      const rollFrom = sh.rollFrom ?? ROLL_FROM;
 
       // The tilt eases from base to middle, then turns faster and faster toward the tip.
       const tilt = (s: number) => (s < 0.5 ? aB + (aM - aB) * smooth(0, 0.5, s) : aM + (aT - aM) * (s * 2 - 1) * (s * 2 - 1));
@@ -144,8 +148,8 @@ export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
 
           // Across the width: one arc cupping toward the axis, then a second arc rolling back.
           const R = cup * Math.max(sRho, sh.rMin) * (1 + sh.spiral * side);
-          const a1 = Math.min(au, ROLL_FROM) * w;
-          const a2 = Math.max(au - ROLL_FROM, 0) * w;
+          const a1 = Math.min(au, rollFrom) * w;
+          const a2 = Math.max(au - rollFrom, 0) * w;
           const th1 = a1 / R;
           let across = R * Math.sin(th1);
           let depth = R * (1 - Math.cos(th1));
@@ -160,9 +164,11 @@ export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
             }
           }
           depth += ruffle * wave[n * per + i * cols + j];
+          if (sh.pleats) depth += sh.pleats[1] * v * Math.sin(u * Math.PI * sh.pleats[0]);
 
-          const x = sRho - depth * ca;
-          const yy = sY + depth * sa;
+          // A petal cups toward its own inner face; rolled paper cups straight toward the axis.
+          const x = sRho - depth * (sh.round ? 1 : ca);
+          const yy = sY + depth * (sh.round ? 0 : sa);
           const z = side * across;
           positions[o] = m[0] * x + m[4] * yy + m[8] * z + m[12];
           positions[o + 1] = m[1] * x + m[5] * yy + m[9] * z + m[13];

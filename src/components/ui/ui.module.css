@@ -1,148 +1,313 @@
-/* Overlays let drags fall through to the flower; only words and buttons catch the pointer. */
+/* Overlays let taps, drags, pinches and the scroll wheel fall through to the bouquet;
+   only buttons (and the letter, which scrolls) catch the pointer. */
 
-/* ── Opening ─────────────────────────────────────────────────────────────── */
+/* ── Landing ─────────────────────────────────────────────────────────────── */
 
-.intro {
+/* A poster built around the dim bouquet in the middle. Wide screens: the words stand in
+   the space to its left. */
+.landing {
+  --col: max(16rem, 50vw - 36vh - 6vw); /* the gap between the left margin and the wrapped bouquet */
   position: absolute;
   inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2.25rem;
-  padding: 2rem;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2.5rem;
+  padding-left: 6vw;
   pointer-events: none;
-  animation: arrive 2.4s var(--ease) backwards;
 }
 
-.intro > * {
-  pointer-events: auto;
+.words {
+  display: grid;
+  gap: 1rem;
+  max-width: var(--col);
+  animation: arrive 1.8s var(--ease) 0.2s backwards;
+}
+
+.title {
+  /* Sized so "I picked these" fills one line of the column. */
+  font-family: var(--script);
+  font-size: clamp(2.75rem, var(--col) / 4.9, 5rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.line {
+  max-width: 21rem;
+  color: var(--soft);
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+  font-style: italic;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 @keyframes arrive {
   from {
     opacity: 0;
-    filter: blur(6px);
+    translate: 0 14px;
   }
 }
 
-.opening {
-  font-size: clamp(1.3rem, 1.1rem + 0.9vw, 1.65rem);
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.3;
-  text-wrap: balance;
+.hold {
+  --v: 0; /* 0..1, written by the hold loop */
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-left: -0.5rem;
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  border-radius: 999px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: arrive 1.6s var(--ease) 1s backwards;
 }
 
-.open {
-  min-height: 44px;
-  padding: 0.7rem 1.7rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--paper) 50%, transparent);
-  font-size: 0.9375rem;
-  letter-spacing: 0.04em;
-  transition:
-    border-color 0.5s var(--ease),
-    background-color 0.5s var(--ease),
-    transform 0.2s var(--ease);
+.ring {
+  width: 72px;
+  height: 72px;
+  overflow: visible;
+  scale: calc(1 + var(--v) * 0.1);
 }
 
-.open:hover {
-  border-color: color-mix(in srgb, var(--ink) 62%, transparent);
-  background: #fbf6ee;
+.ring circle {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.open:active {
-  transform: translateY(1px);
+.track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1;
 }
 
-/* ── After the bloom ─────────────────────────────────────────────────────── */
+.fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--v));
+  rotate: -90deg;
+}
+
+/* A small light waiting in the middle; it grows as the ring fills, as the bouquet's light does. */
+.core {
+  fill: var(--accent);
+  scale: calc(0.16 + var(--v) * 0.84);
+  filter: drop-shadow(0 0 calc(5px + var(--v) * 16px) var(--accent));
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Same voice as the buttons elsewhere: champagne, roman, the ring standing in for the outline. */
+.holdLabel {
+  color: var(--accent);
+  font-size: 1.125rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: 0 0 0.8em var(--night);
+}
+
+/* Tall and squarish screens: the words go above the bouquet, the control below it. */
+@media (max-aspect-ratio: 4/3) {
+  .landing {
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(5dvh + env(safe-area-inset-top)) 24px calc(5dvh + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+
+  .words {
+    justify-items: center;
+    gap: 0.6rem;
+    max-width: 26rem;
+  }
+
+  .title {
+    font-size: clamp(2.6rem, 12vw, 4.5rem);
+  }
+
+  .line {
+    font-size: 1.1rem;
+  }
+
+  .hold {
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .words,
+  .hold,
+  .core {
+    animation: none;
+  }
+}
+
+/* ── Once it has bloomed ─────────────────────────────────────────────────── */
 
 .caption {
   position: absolute;
-  left: 8vw;
-  bottom: 12vh;
-  max-width: min(24rem, 84vw);
+  left: 7vw;
+  bottom: 11vh;
+  /* The words stay in the gap between the left margin and the bouquet, which is about 72vh across. */
+  max-width: min(24rem, max(13rem, 50vw - 36vh - 7vw - 1rem));
   display: grid;
   justify-items: start;
   pointer-events: none;
-  /* The stem can drift behind these lines when the flower is turned. */
+  /* Stems can swing behind these lines when the bouquet is turned. */
   text-shadow:
-    0 0 0.9em var(--paper),
-    0 0 0.25em var(--paper);
+    0 0 1em var(--night),
+    0 0 0.3em var(--night);
 }
 
-.caption p,
 .caption button {
   pointer-events: auto;
 }
 
-.always {
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 1.9rem);
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.2;
-}
-
-.slot {
-  display: grid;
-  align-items: start;
-  min-height: 4.25rem;
-  margin-top: 0.15rem;
-}
-
-.hint,
-.note {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-style: italic;
-  line-height: 1.4;
-}
-
-.hint {
-  color: var(--ink-soft);
-  transition: color 0.4s var(--ease);
-}
-
-.hint:hover {
-  color: var(--ink);
-}
-
-.note {
-  font-size: 1.125rem;
+.say {
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  line-height: 1.15;
   text-wrap: balance;
 }
 
+.hint {
+  display: grid;
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.zoom {
+  font-size: 1rem;
+}
+
+/* Progress: one small petal for every flower, filled once its note has been found. */
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  margin-top: 1.25rem;
+}
+
+.marks {
+  display: flex;
+  gap: 4px;
+  padding-block: 3px; /* room for the turned corners */
+}
+
+.mark {
+  width: 7px;
+  height: 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: 0 100%; /* a leaf: two sharp corners, two round */
+  rotate: 45deg;
+  transition:
+    background-color 0.5s var(--ease),
+    border-color 0.5s var(--ease);
+}
+
+.mark[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  animation: tick 0.8s var(--ease);
+}
+
+@keyframes tick {
+  from {
+    scale: 0.2;
+  }
+
+  45% {
+    scale: 1.6;
+  }
+}
+
+.count {
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Actions. One language everywhere: a slim champagne outline for the thing to do next,
+   plain champagne words for the rest. Both are taller to the touch than they look. */
 .actions {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1.75rem;
-}
-
-.link {
-  display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: var(--ink-soft);
-  font-size: 0.9375rem;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.34em;
-  text-decoration-color: color-mix(in srgb, var(--ink-soft) 45%, transparent);
+  gap: 0.5rem 1.6rem;
+  width: max-content; /* may run wider than the words above: down here the bouquet is only stems */
+  max-width: calc(100vw - 48px);
+  margin-top: 0.9rem;
+}
+
+.primary,
+.quiet {
+  position: relative;
+  color: var(--accent);
+  font-family: var(--font-text), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+  white-space: nowrap;
   transition:
-    color 0.4s var(--ease),
-    text-decoration-color 0.4s var(--ease);
+    color 0.3s var(--ease),
+    background-color 0.3s var(--ease),
+    border-color 0.3s var(--ease);
 }
 
-.link:hover {
-  color: var(--ink);
-  text-decoration-color: var(--rose);
+.primary::after,
+.quiet::after {
+  content: "";
+  position: absolute;
+  inset: -7px -6px; /* a 44px target around a slimmer face */
 }
 
-/* Tall screens: the stem runs down behind these lines, so it fades into a low ivory mist. */
-@media (max-aspect-ratio: 1/1) {
+.primary {
+  padding: 0.28rem 1.15rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--night) 55%, transparent);
+}
+
+.primary:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--night));
+  color: var(--text);
+}
+
+.primary:active {
+  background: color-mix(in srgb, var(--accent) 28%, var(--night));
+}
+
+.quiet {
+  padding: 0.3rem 0;
+}
+
+.quiet:hover {
+  color: var(--text);
+}
+
+/* Tall and squarish screens have no room beside the bouquet: the caption goes underneath,
+   and the stems behind it sink into the dark. */
+@media (max-aspect-ratio: 4/3) {
   .caption {
     left: 24px;
     right: 24px;
@@ -156,8 +321,56 @@
     position: absolute;
     inset: -5rem -24px calc(-16px - env(safe-area-inset-bottom));
     z-index: -1;
-    background: linear-gradient(to bottom, rgb(245 236 226 / 0), rgb(245 236 226 / 0.8) 42%, rgb(245 236 226 / 0.92));
+    background: linear-gradient(to bottom, rgb(5 5 7 / 0), rgb(5 5 7 / 0.8) 42%, rgb(5 5 7 / 0.94));
   }
+}
+
+/* ── A note, where a flower was tapped ───────────────────────────────────── */
+
+.note {
+  --w: min(17.5rem, calc(100vw - 32px)); /* the widest a tag gets; used to keep it on screen */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px rgb(233 207 166 / 0.25);
+}
+
+.tag {
+  position: absolute;
+  left: clamp(16px + var(--w) / 2, var(--x), 100% - 16px - var(--w) / 2);
+  bottom: calc(100% - var(--y) + 20px);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  width: max-content;
+  max-width: var(--w);
+  padding: 0.7rem 1.05rem 0.85rem;
+  border-radius: 2px;
+  background: var(--tag);
+  color: var(--tag-ink);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.55);
+  font-size: 1.3rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+
+/* Too close to the top: hang below the tap instead. */
+.note[data-below="true"] .tag {
+  bottom: auto;
+  top: calc(var(--y) + 20px);
+  transform-origin: 50% 0;
 }
 
 /* ── The letter ──────────────────────────────────────────────────────────── */
@@ -169,7 +382,7 @@
   right: 8vw;
   width: min(26rem, 38vw);
   pointer-events: none;
-  isolation: isolate; /* keeps the mist below between the flower and the words */
+  isolation: isolate; /* keeps the mist below between the bouquet and the words */
 }
 
 /* Focus lands here for screen readers; the words themselves are the indication. */
@@ -192,23 +405,33 @@
   padding-block: 4.5rem;
   display: grid;
   justify-items: start;
-  gap: 1.15em;
-  line-height: 1.7;
+  gap: 1em;
+  font-size: 1.3125rem;
+  line-height: 1.55;
   text-wrap: pretty;
+  text-shadow:
+    0 0 1em var(--night),
+    0 0 0.3em var(--night);
+}
+
+.greeting,
+.signature {
+  font-family: var(--script);
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .greeting {
-  font-size: 1.375rem;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.3;
+  font-size: 3.1rem;
 }
 
 .signature {
-  font-style: italic;
+  margin-top: 0.25em;
+  color: var(--accent);
+  font-size: 2.6rem;
 }
 
-/* Tall screens: the flower rises and the letter comes up beneath it through an ivory mist. */
+/* Tall screens: the bouquet rises and the letter comes up beneath it out of the dark. */
 @media (max-aspect-ratio: 1/1) {
   .letter {
     top: auto;
@@ -223,12 +446,7 @@
     position: absolute;
     inset: -16dvh 0 0;
     z-index: -1;
-    background: linear-gradient(
-      to bottom,
-      rgb(245 236 226 / 0),
-      rgb(245 236 226 / 0.86) 28%,
-      var(--paper) 52%
-    );
+    background: linear-gradient(to bottom, rgb(5 5 7 / 0), rgb(5 5 7 / 0.86) 28%, var(--night) 52%);
   }
 
   .scroll {
