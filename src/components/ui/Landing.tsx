@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { content } from "@/content";
+import { preloadSound, unlockSound } from "@/lib/sound";
 import { createHold } from "./hold";
 import { ease } from "./motion";
 import styles from "./ui.module.css";
@@ -9,9 +10,16 @@ export function Landing({ onOpen }: { onOpen: () => void }) {
   const [nudged, setNudged] = useState(false);
   const reduced = useReducedMotion();
   const [hold] = useState(() => createHold({ open: onOpen, tap: () => setNudged(true) }));
-  useEffect(() => hold.stop, [hold]);
+  useEffect(() => {
+    preloadSound();
+    return hold.stop;
+  }, [hold]);
 
-  const press = (el: HTMLElement, byItself: boolean) => (reduced ? onOpen() : hold.press(el, byItself));
+  const press = (el: HTMLElement, byItself: boolean) => {
+    unlockSound();
+    if (reduced) onOpen();
+    else hold.press(el, byItself);
+  };
 
   return (
     <motion.section className={styles.landing} initial={false} exit="gone">

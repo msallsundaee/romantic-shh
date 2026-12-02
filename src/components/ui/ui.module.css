@@ -1,6 +1,125 @@
 /* Overlays let taps, drags, pinches and the scroll wheel fall through to the bouquet;
    only buttons (and the letter, which scrolls) catch the pointer. */
 
+/* ── Opening prelude (before WebGL paints its first frame) ───────────────── */
+
+.prelude {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.35rem;
+  background: var(--night);
+  pointer-events: none;
+  user-select: none;
+}
+
+.preludeGlow {
+  position: absolute;
+  width: min(26rem, 78vw);
+  height: min(26rem, 78vw);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(233 207 166 / 0.11) 0%,
+    rgb(233 174 189 / 0.05) 38%,
+    transparent 70%
+  );
+  animation: preludePulse 3.2s ease-in-out infinite;
+}
+
+.preludeMark {
+  position: relative;
+  width: 84px;
+  height: 100px;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px rgb(233 207 166 / 0.18));
+}
+
+.preludeOrbit {
+  stroke: color-mix(in srgb, var(--accent) 28%, transparent);
+  stroke-width: 0.9;
+  stroke-dasharray: 0.32 0.18;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: preludeSpin 14s linear infinite;
+}
+
+.preludeStem,
+.preludeLeaf,
+.preludePetalOuter,
+.preludePetalHeart {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.preludeStem {
+  stroke: color-mix(in srgb, var(--accent) 68%, transparent);
+  stroke-width: 1.25;
+  animation: preludeDraw 1.4s var(--ease) 0.05s forwards;
+}
+
+.preludeLeaf {
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  fill: rgb(233 207 166 / 0.04);
+  stroke-width: 1.1;
+  animation: preludeDraw 1.4s var(--ease) 0.25s forwards;
+}
+
+.preludePetalOuter {
+  stroke: color-mix(in srgb, var(--blush) 75%, var(--accent));
+  fill: rgb(233 174 189 / 0.06);
+  stroke-width: 1.15;
+  animation: preludeDraw 1.6s var(--ease) 0.35s forwards;
+}
+
+.preludePetalHeart {
+  stroke: var(--accent);
+  fill: rgb(233 207 166 / 0.09);
+  stroke-width: 1.3;
+  animation: preludeDraw 1.7s var(--ease) 0.45s forwards;
+}
+
+.preludeSpark {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 8px var(--accent));
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.preludeText {
+  position: relative;
+  color: color-mix(in srgb, var(--soft) 88%, transparent);
+  font-size: 1.1rem;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  animation:
+    arrive 1.1s var(--ease) 0.15s backwards,
+    preludePulse 2.8s ease-in-out 1.2s infinite;
+}
+
+@keyframes preludeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes preludeSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes preludePulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* ── Landing ─────────────────────────────────────────────────────────────── */
 
 /* A poster built around the dim bouquet in the middle. Wide screens: the words stand in
@@ -152,8 +271,20 @@
 @media (prefers-reduced-motion: reduce) {
   .words,
   .hold,
-  .core {
+  .core,
+  .preludeGlow,
+  .preludeOrbit,
+  .preludeSpark,
+  .preludeText {
     animation: none;
+  }
+
+  .preludeStem,
+  .preludeLeaf,
+  .preludePetalOuter,
+  .preludePetalHeart {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }
 
@@ -161,6 +292,7 @@
 
 .caption {
   position: absolute;
+  z-index: 2;
   left: 7vw;
   bottom: 11vh;
   /* The words stay in the gap between the left margin and the bouquet, which is about 72vh across. */
@@ -342,6 +474,7 @@
   --w: min(17.5rem, calc(100vw - 32px)); /* the widest a tag gets; used to keep it on screen */
   position: absolute;
   inset: 0;
+  z-index: 3;
   pointer-events: none;
 }
 
@@ -391,6 +524,7 @@
   top: 0;
   bottom: 0;
   right: 8vw;
+  z-index: 2;
   width: min(26rem, 38vw);
   pointer-events: none;
   isolation: isolate; /* keeps the mist below between the bouquet and the words */
@@ -469,5 +603,371 @@
     max-width: 30rem;
     margin-inline: auto;
     padding-block: 2.75rem calc(2rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Sound toggle ────────────────────────────────────────────────────────── */
+
+.sound {
+  position: absolute;
+  top: calc(1rem + env(safe-area-inset-top));
+  right: calc(1.1rem + env(safe-area-inset-right));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--night) 55%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, transparent);
+  pointer-events: auto;
+  transition:
+    border-color 0.3s var(--ease),
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+.sound::after {
+  content: "";
+  position: absolute;
+  inset: -6px; /* 46x46px touch target */
+}
+
+.sound:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--night));
+  color: var(--text);
+}
+
+.sound[data-muted="true"] {
+  border-color: color-mix(in srgb, var(--soft) 35%, transparent);
+  color: var(--soft);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 12px;
+}
+
+.bars i {
+  display: block;
+  width: 1.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  animation: eq 1.4s ease-in-out infinite alternate;
+  transition: scale 0.35s var(--ease);
+}
+
+.bars i:nth-child(1) {
+  animation-duration: 1.15s;
+}
+
+.bars i:nth-child(2) {
+  animation-duration: 0.85s;
+  animation-delay: -0.3s;
+}
+
+.bars i:nth-child(3) {
+  animation-duration: 1.3s;
+  animation-delay: -0.6s;
+}
+
+.bars i:nth-child(4) {
+  animation-duration: 0.95s;
+  animation-delay: -0.15s;
+}
+
+@keyframes eq {
+  0% {
+    scale: 1 0.28;
+  }
+
+  100% {
+    scale: 1 1;
+  }
+}
+
+.sound[data-muted="true"] .bars i {
+  animation: none;
+  scale: 1 0.22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bars i {
+    animation: none;
+    scale: 1 0.65;
+  }
+
+  .sound[data-muted="true"] .bars i {
+    scale: 1 0.22;
+  }
+}
+
+/* ── Ambient background lyrics ───────────────────────────────────────────── */
+
+.lyrics {
+  /* Open starry sky width to either side of the central bouquet on wide screens. */
+  --side: min(24rem, max(13rem, 50vw - 36vh - 5vw));
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  transition: opacity 0.9s var(--ease);
+}
+
+.lyrics[data-letter="true"] {
+  opacity: 0.35;
+}
+
+/* Each couplet occupies a calm storytelling frame; alignment follows its stage (left / right / center). */
+.lyricMoment {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  text-align: center;
+  isolation: isolate;
+}
+
+/* Subtle feather of night behind the words so they stay clear even if the user zooms the bouquet. */
+.lyricMoment::before {
+  content: "";
+  position: absolute;
+  inset: -1.8rem -2.4rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(5 5 7 / 0.62), rgb(5 5 7 / 0.28) 58%, transparent);
+  pointer-events: none;
+}
+
+.lyricLine {
+  --line-delay: 0s;
+  max-width: 100%;
+  font-family: var(--font-text), Georgia, serif;
+  font-size: clamp(1.28rem, 1.02rem + 0.68vw, 1.72rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.34;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  text-wrap: pretty;
+  text-shadow:
+    0 2px 14px rgb(5 5 7 / 0.98),
+    0 0 26px rgb(5 5 7 / 0.9);
+  animation: lineDrift 1.6s var(--ease) var(--line-delay) both;
+}
+
+.lyricMoment[data-stage="crown"] .lyricLine {
+  text-wrap: balance;
+}
+
+/* Once the answering line below begins writing, the first line softens gently like an echo. */
+.lyricLine[data-echo="true"] {
+  --echo-delay: 2s;
+  animation:
+    lineDrift 1.6s var(--ease) var(--line-delay) both,
+    echoSoften 1.1s var(--ease) var(--echo-delay) forwards;
+}
+
+@keyframes lineDrift {
+  from {
+    translate: 0 5px;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes echoSoften {
+  to {
+    opacity: 0.62;
+  }
+}
+
+/* Fluid, slanted feathered ink gradient sweeping at constant velocity across each word —
+   no hard rectangular clip and no start-stop pulsing between words. */
+.lyricWord {
+  --delay: 0s;
+  --dur: 0.5s;
+  --ink: -30%;
+  display: inline-block;
+  padding: 0.26em 0.16em;
+  margin: -0.26em -0.16em;
+  -webkit-mask-image: linear-gradient(
+    108deg,
+    #000 0%,
+    #000 calc(var(--ink) - 22%),
+    rgb(0 0 0 / 0.52) var(--ink),
+    transparent calc(var(--ink) + 24%)
+  );
+  mask-image: linear-gradient(
+    108deg,
+    #000 0%,
+    #000 calc(var(--ink) - 22%),
+    rgb(0 0 0 / 0.52) var(--ink),
+    transparent calc(var(--ink) + 24%)
+  );
+  animation: inkSweep var(--dur) linear var(--delay) both;
+}
+
+/* Emotional anchor words ("I do", "away") bloom inline in warm champagne calligraphy. */
+.lyricWord[data-script="true"] {
+  font-family: var(--script);
+  font-style: normal;
+  font-size: 1.48em;
+  line-height: 0.9;
+  letter-spacing: 0;
+  padding-inline: 0.2em;
+  margin-inline: -0.14em;
+  color: color-mix(in srgb, var(--accent) 92%, transparent);
+  -webkit-text-stroke: 0.2px color-mix(in srgb, var(--accent) 35%, transparent);
+  text-shadow:
+    0 2px 14px rgb(5 5 7 / 0.98),
+    0 0 22px rgb(233 207 166 / 0.24);
+}
+
+@keyframes inkSweep {
+  from {
+    --ink: -30%;
+  }
+
+  to {
+    --ink: 128%;
+  }
+}
+
+/* Wide screens & iPad landscape (aspect > 11/10): left-aligned on the left sky rail (matching
+   the landing/caption margin), right-aligned on the right sky rail framing the bouquet. */
+.lyricMoment[data-stage="left"] {
+  top: 19vh;
+  left: 6vw;
+  width: var(--side);
+  justify-items: start;
+  text-align: left;
+}
+
+.lyricMoment[data-stage="right"] {
+  top: 22vh;
+  right: 6vw;
+  width: var(--side);
+  justify-items: end;
+  text-align: right;
+}
+
+.lyricMoment[data-stage="crown"] {
+  top: 36vh;
+  right: 6vw;
+  width: var(--side);
+  justify-items: end;
+  text-align: right;
+}
+
+.lyricMoment[data-stage="low"] {
+  bottom: 16vh;
+  right: 6vw;
+  width: var(--side);
+  justify-items: end;
+  text-align: right;
+}
+
+/* Keep the right side clear when the letter is open on wide screens; align cleanly to the left rail. */
+.lyrics[data-letter="true"] .lyricMoment[data-stage="crown"],
+.lyrics[data-letter="true"] .lyricMoment[data-stage="right"],
+.lyrics[data-letter="true"] .lyricMoment[data-stage="low"] {
+  right: auto;
+  bottom: auto;
+  top: 12vh;
+  left: 6vw;
+  justify-items: start;
+  text-align: left;
+}
+
+/* Portrait phones & portrait iPads (aspect <= 11/10): editorial storytelling flow —
+   left-aligned verses on the left rail, right-aligned answers on the right rail, and
+   centered choruses high in the starry crown. */
+@media (max-aspect-ratio: 11/10) {
+  .lyricMoment[data-stage="crown"] {
+    top: calc(4.8dvh + env(safe-area-inset-top));
+    bottom: auto;
+    left: 24px;
+    right: 24px;
+    width: auto;
+    margin-inline: 0;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .lyricMoment[data-stage="left"] {
+    top: calc(5.2dvh + env(safe-area-inset-top));
+    bottom: auto;
+    left: 24px;
+    right: 64px; /* stays clear of the top-right mute control */
+    width: auto;
+    margin-inline: 0;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .lyricMoment[data-stage="right"] {
+    top: auto;
+    bottom: calc(max(26dvh, 195px) + env(safe-area-inset-bottom));
+    left: 44px;
+    right: 24px;
+    width: auto;
+    margin-inline: 0;
+    justify-items: end;
+    text-align: right;
+  }
+
+  .lyricMoment[data-stage="low"] {
+    top: auto;
+    bottom: calc(max(26dvh, 195px) + env(safe-area-inset-bottom));
+    left: 24px;
+    right: 44px;
+    width: auto;
+    margin-inline: 0;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .lyricMoment[data-stage="right"]::before,
+  .lyricMoment[data-stage="low"]::before {
+    inset: -1.6rem -2rem;
+    background: radial-gradient(closest-side, rgb(5 5 7 / 0.78), rgb(5 5 7 / 0.44) 60%, transparent);
+  }
+
+  .lyricLine {
+    max-width: min(24rem, calc(100vw - 56px));
+    font-size: clamp(1.22rem, 4.3vw, 1.55rem);
+    line-height: 1.3;
+  }
+
+  /* When the letter rises from the bottom 56dvh on portrait screens, stay left-aligned in the upper sky. */
+  .lyrics[data-letter="true"] .lyricMoment[data-stage="right"],
+  .lyrics[data-letter="true"] .lyricMoment[data-stage="low"] {
+    bottom: auto;
+    top: calc(5.2dvh + env(safe-area-inset-top));
+    left: 24px;
+    right: 64px;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyricLine,
+  .lyricLine[data-echo="true"],
+  .lyricWord {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
   }
 }

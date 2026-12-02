@@ -24,6 +24,9 @@ const notes: Record<FlowerId, string> = {
 };
 
 export const content = {
+  // Shown while the 3D scene prepares its first frame (keeps the surprise).
+  loading: "Something for you…",
+
   // The landing screen.
   landing: {
     title: "I picked these for you.",
@@ -49,6 +52,8 @@ export const content = {
   allFound: "That's every one. You found them all.",
   letterClose: "Back to the flowers",
   replay: "Replay",
+  soundMute: "Mute music",
+  soundUnmute: "Unmute music",
 
   letter: {
     greeting: "For you,",

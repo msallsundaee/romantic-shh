@@ -24,6 +24,8 @@ export type SceneProps = {
   finale: boolean;
   /** Development only: seconds to skip into the timeline. */
   startAt?: number;
+  /** Fires once the WebGL scene has compiled and drawn its opening frame. */
+  onReady?: () => void;
   /** Fires once per run, when the whole bouquet is open. */
   onBloomed: () => void;
   /** A flower was tapped: which one, and where in viewport CSS pixels. */
@@ -74,11 +76,26 @@ function Zoom({ onPinch }: { onPinch: (active: boolean) => void }) {
   return null;
 }
 
-export default function Scene({ letter, finale, ...bouquet }: SceneProps) {
+/** Reports readiness once two real WebGL frames have painted (after geometry & shader compile). */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (frames.current > 2) return;
+    frames.current += 1;
+    if (frames.current === 2) onReady?.();
+  });
+  return null;
+}
+
+export default function Scene({ letter, finale, onReady, ...bouquet }: SceneProps) {
   const [pinching, setPinching] = useState(false);
 
   // Without WebGL the canvas would throw and take the whole page with it; say so instead.
   const supported = useMemo(() => !!document.createElement("canvas").getContext("webgl2"), []);
+  useEffect(() => {
+    if (!supported) onReady?.();
+  }, [supported, onReady]);
+
   if (!supported)
     return <p style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: "2rem", textAlign: "center" }}>{content.unsupported}</p>;
 
@@ -94,6 +111,7 @@ export default function Scene({ letter, finale, ...bouquet }: SceneProps) {
       }}
     >
       <color attach="background" args={["#050507"]} />
+      <ReadySignal onReady={onReady} />
       <Rig letter={letter} still={!bouquet.playing} />
       <Zoom onPinch={setPinching} />
       <Atmosphere finale={finale} />

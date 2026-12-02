@@ -1,3 +1,9 @@
+@property --ink {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -30%;
+}
+
 :root {
   --night: #050507;
   --text: #f5ede4; /* ivory */

@@ -1,4 +1,5 @@
 import { signals } from "@/components/scene/signals";
+import { setHoldSound } from "@/lib/sound";
 
 const FILL = 1.3; // seconds of holding before it opens
 const DRAIN = 0.45; // seconds to empty again after letting go
@@ -21,6 +22,7 @@ export function createHold(on: { open: () => void; tap: () => void }) {
     v = Math.min(1, Math.max(0, v + (down || auto ? dt / FILL : -dt / DRAIN)));
     control?.style.setProperty("--v", v.toFixed(3)); // the ring and its glow follow this
     signals.charge = v < 1 ? v : 0; // the sky gathers toward the control as this rises, and lets go when it opens
+    setHoldSound(signals.charge);
     raf = 0;
     if (v >= 1) on.open();
     else if (down || auto || v > 0) raf = requestAnimationFrame(tick);
@@ -45,6 +47,7 @@ export function createHold(on: { open: () => void; tap: () => void }) {
     stop() {
       cancelAnimationFrame(raf);
       signals.charge = 0;
+      setHoldSound(0);
     },
   };
 }
