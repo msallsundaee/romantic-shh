@@ -764,7 +764,7 @@
   animation: lineDrift 1.6s var(--ease) var(--line-delay) both;
 }
 
-.lyricMoment[data-stage="crown"] .lyricLine {
+.lyricMoment[data-stage="topRight"] .lyricLine {
   text-wrap: balance;
 }
 
@@ -844,34 +844,42 @@
   }
 }
 
-/* Wide screens & iPad landscape (aspect > 11/10): left-aligned on the left sky rail (matching
-   the landing/caption margin), right-aligned on the right sky rail framing the bouquet. */
-.lyricMoment[data-stage="left"] {
-  top: 19vh;
+/* Wide screens & iPad landscape (aspect > 11/10): five balanced places across BOTH sides of the
+   bouquet (two heights on the left rail, three on the right rail), clear of petals and caption. */
+.lyricMoment[data-stage="topLeft"] {
+  top: 13vh;
   left: 6vw;
   width: var(--side);
   justify-items: start;
   text-align: left;
 }
 
-.lyricMoment[data-stage="right"] {
-  top: 22vh;
+.lyricMoment[data-stage="midLeft"] {
+  top: 38vh;
+  left: 6vw;
+  width: var(--side);
+  justify-items: start;
+  text-align: left;
+}
+
+.lyricMoment[data-stage="topRight"] {
+  top: 15vh;
   right: 6vw;
   width: var(--side);
   justify-items: end;
   text-align: right;
 }
 
-.lyricMoment[data-stage="crown"] {
-  top: 36vh;
+.lyricMoment[data-stage="midRight"] {
+  top: 42vh;
   right: 6vw;
   width: var(--side);
   justify-items: end;
   text-align: right;
 }
 
-.lyricMoment[data-stage="low"] {
-  bottom: 16vh;
+.lyricMoment[data-stage="lowRight"] {
+  bottom: 15vh;
   right: 6vw;
   width: var(--side);
   justify-items: end;
@@ -879,67 +887,64 @@
 }
 
 /* Keep the right side clear when the letter is open on wide screens; align cleanly to the left rail. */
-.lyrics[data-letter="true"] .lyricMoment[data-stage="crown"],
-.lyrics[data-letter="true"] .lyricMoment[data-stage="right"],
-.lyrics[data-letter="true"] .lyricMoment[data-stage="low"] {
+.lyrics[data-letter="true"] .lyricMoment[data-stage="topRight"],
+.lyrics[data-letter="true"] .lyricMoment[data-stage="midRight"],
+.lyrics[data-letter="true"] .lyricMoment[data-stage="lowRight"] {
   right: auto;
   bottom: auto;
-  top: 12vh;
+  top: 13vh;
   left: 6vw;
   justify-items: start;
   text-align: left;
 }
 
-/* Portrait phones & portrait iPads (aspect <= 11/10): editorial storytelling flow —
-   left-aligned verses on the left rail, right-aligned answers on the right rail, and
-   centered choruses high in the starry crown. */
+/* Portrait phones & portrait iPads (aspect <= 11/10): balanced movement across top-left,
+   top-center crown, lower-left, and lower-right (all clear of petals, mute button, and caption). */
 @media (max-aspect-ratio: 11/10) {
-  .lyricMoment[data-stage="crown"] {
+  .lyricMoment[data-stage="topLeft"] {
+    top: calc(5.2dvh + env(safe-area-inset-top));
+    bottom: auto;
+    left: 24px;
+    right: 64px;
+    width: auto;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .lyricMoment[data-stage="topRight"] {
     top: calc(4.8dvh + env(safe-area-inset-top));
     bottom: auto;
     left: 24px;
     right: 24px;
     width: auto;
-    margin-inline: 0;
     justify-items: center;
     text-align: center;
   }
 
-  .lyricMoment[data-stage="left"] {
-    top: calc(5.2dvh + env(safe-area-inset-top));
-    bottom: auto;
-    left: 24px;
-    right: 64px; /* stays clear of the top-right mute control */
-    width: auto;
-    margin-inline: 0;
-    justify-items: start;
-    text-align: left;
-  }
-
-  .lyricMoment[data-stage="right"] {
-    top: auto;
-    bottom: calc(max(26dvh, 195px) + env(safe-area-inset-bottom));
-    left: 44px;
-    right: 24px;
-    width: auto;
-    margin-inline: 0;
-    justify-items: end;
-    text-align: right;
-  }
-
-  .lyricMoment[data-stage="low"] {
+  .lyricMoment[data-stage="midLeft"] {
     top: auto;
     bottom: calc(max(26dvh, 195px) + env(safe-area-inset-bottom));
     left: 24px;
     right: 44px;
     width: auto;
-    margin-inline: 0;
     justify-items: start;
     text-align: left;
   }
 
-  .lyricMoment[data-stage="right"]::before,
-  .lyricMoment[data-stage="low"]::before {
+  .lyricMoment[data-stage="midRight"],
+  .lyricMoment[data-stage="lowRight"] {
+    top: auto;
+    bottom: calc(max(26dvh, 195px) + env(safe-area-inset-bottom));
+    left: 44px;
+    right: 24px;
+    width: auto;
+    justify-items: end;
+    text-align: right;
+  }
+
+  .lyricMoment[data-stage="midLeft"]::before,
+  .lyricMoment[data-stage="midRight"]::before,
+  .lyricMoment[data-stage="lowRight"]::before {
     inset: -1.6rem -2rem;
     background: radial-gradient(closest-side, rgb(5 5 7 / 0.78), rgb(5 5 7 / 0.44) 60%, transparent);
   }
@@ -951,8 +956,9 @@
   }
 
   /* When the letter rises from the bottom 56dvh on portrait screens, stay left-aligned in the upper sky. */
-  .lyrics[data-letter="true"] .lyricMoment[data-stage="right"],
-  .lyrics[data-letter="true"] .lyricMoment[data-stage="low"] {
+  .lyrics[data-letter="true"] .lyricMoment[data-stage="midLeft"],
+  .lyrics[data-letter="true"] .lyricMoment[data-stage="midRight"],
+  .lyrics[data-letter="true"] .lyricMoment[data-stage="lowRight"] {
     bottom: auto;
     top: calc(5.2dvh + env(safe-area-inset-top));
     left: 24px;
