@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PresentationControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -57,7 +57,7 @@ function Lights({ playing }: { playing: boolean }) {
         color="#ffe4cc"
         intensity={0.1}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={3}
@@ -87,7 +87,7 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-export default function Scene({ letter, finale, onReady, ...bouquet }: SceneProps) {
+function Scene({ letter, finale, onReady, ...bouquet }: SceneProps) {
   const [pinching, setPinching] = useState(false);
 
   // Without WebGL the canvas would throw and take the whole page with it; say so instead.
@@ -102,9 +102,9 @@ export default function Scene({ letter, finale, onReady, ...bouquet }: SceneProp
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ fov: 28, near: 0.5, far: 80 }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.NeutralToneMapping; // keeps the colours true
         gl.toneMappingExposure = 1.1;
@@ -130,3 +130,5 @@ export default function Scene({ letter, finale, onReady, ...bouquet }: SceneProp
     </Canvas>
   );
 }
+
+export default memo(Scene);

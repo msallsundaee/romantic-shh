@@ -100,7 +100,7 @@ export function buildSheets(sheets: Sheet[], nu: number, nv: number) {
     let changed = false;
     for (let n = 0; n < sheets.length; n++) {
       const k = kOf(n);
-      if (k === last[n]) continue;
+      if (k === last[n] || (k > 0 && k < 1 && Math.abs(k - last[n]) < 0.004)) continue;
       last[n] = k;
       changed = true;
       const sh = sheets[n];

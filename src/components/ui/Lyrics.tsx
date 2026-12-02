@@ -19,16 +19,15 @@ function findMomentIndex(time: number | null): number {
   return -1;
 }
 
-type TimedToken = {
-  word: string;
+type WordChunk = {
   script: boolean;
-  delay: number;
-  duration: number;
   spaceAfter: boolean;
+  /** Whole word for script accents (preserves cursive joins); individual letters for italic serif. */
+  glyphs: Array<{ ch: string; delay: number }>;
 };
 
-function buildLineTokens(line: CoupletLine, mountedSongTime: number): TimedToken[] {
-  const raw: Array<{ word: string; script: boolean; spaceAfter: boolean }> = [];
+function buildLineChunks(line: CoupletLine, mountedSongTime: number): WordChunk[] {
+  const words: Array<{ word: string; script: boolean; spaceAfter: boolean }> = [];
 
   line.segments.forEach((seg, segIdx) => {
     const trailingSpace = seg.text.endsWith(" ");
@@ -36,13 +35,13 @@ function buildLineTokens(line: CoupletLine, mountedSongTime: number): TimedToken
     const trimmed = seg.text.trim();
     if (!trimmed) return;
     const parts = trimmed.split(/\s+/);
-    if (leadingSpace && raw.length > 0) {
-      raw[raw.length - 1].spaceAfter = true;
+    if (leadingSpace && words.length > 0) {
+      words[words.length - 1].spaceAfter = true;
     }
     parts.forEach((word, pIdx) => {
       const isLastInSeg = pIdx === parts.length - 1;
       const hasNextSeg = segIdx < line.segments.length - 1;
-      raw.push({
+      words.push({
         word,
         script: !!seg.script,
         spaceAfter: !isLastInSeg || (trailingSpace && hasNextSeg),
@@ -51,20 +50,37 @@ function buildLineTokens(line: CoupletLine, mountedSongTime: number): TimedToken
   });
 
   const writeSpan = line.span ?? 2.1;
-  const weights = raw.map((t) => t.word.length + 0.55);
-  const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
+  const totalSlots = words.reduce((sum, w) => sum + w.word.length + (w.spaceAfter ? 1 : 0), 0) || 1;
+  const step = writeSpan / totalSlots;
   const baseOffset = line.at - mountedSongTime;
 
-  return raw.map((token, i) => {
-    const before = weights.slice(0, i).reduce((sum, w) => sum + w, 0);
-    // Start each word slightly early so the feathered ink tip glides unbroken across spaces.
-    const delay = baseOffset + (before / totalWeight) * writeSpan - (i > 0 ? 0.06 : 0);
-    const duration = Math.max(0.32, (weights[i] / totalWeight) * writeSpan * 1.18);
-    return { ...token, delay, duration };
+  // Pure prefix sums so React Compiler never sees a mutated render-time closure variable.
+  return words.map((item, wIdx) => {
+    const startSlot = words
+      .slice(0, wIdx)
+      .reduce((sum, w) => sum + w.word.length + (w.spaceAfter ? 1 : 0), 0);
+
+    if (item.script) {
+      return {
+        script: true,
+        spaceAfter: item.spaceAfter,
+        glyphs: [{ ch: item.word, delay: baseOffset + startSlot * step }],
+      };
+    }
+
+    const chars = Array.from(item.word);
+    return {
+      script: false,
+      spaceAfter: item.spaceAfter,
+      glyphs: chars.map((ch, cIdx) => ({
+        ch,
+        delay: baseOffset + (startSlot + cIdx) * step,
+      })),
+    };
   });
 }
 
-/** Storytelling couplets that write gently into calm, balanced stages around the bouquet. */
+/** GPU-composited storytelling couplets written smoothly letter-by-letter across the night sky. */
 export function Lyrics({ active, letter }: { active: boolean; letter: boolean }) {
   const [state, setState] = useState<ActiveMoment>({ index: -1, mountedSongTime: 0 });
   const reduced = useReducedMotion();
@@ -80,7 +96,7 @@ export function Lyrics({ active, letter }: { active: boolean; letter: boolean })
       });
     };
     tick();
-    const id = window.setInterval(tick, 80);
+    const id = window.setInterval(tick, 120);
     return () => {
       window.clearInterval(id);
       setState({ index: -1, mountedSongTime: 0 });
@@ -101,11 +117,11 @@ export function Lyrics({ active, letter }: { active: boolean; letter: boolean })
             data-stage={moment.stage}
             initial={{ opacity: reduced ? 0 : 1 }}
             animate={{ opacity: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(5px)" }}
+            exit={{ opacity: 0, y: reduced ? 0 : -6 }}
             transition={{ duration: 0.42, ease }}
           >
             {moment.lines.map((line, lineIdx) => {
-              const tokens = buildLineTokens(line, state.mountedSongTime);
+              const chunks = buildLineChunks(line, state.mountedSongTime);
               const lineDelay = Math.max(0, line.at - state.mountedSongTime);
               const lineStyle = {
                 "--line-delay": `${lineDelay.toFixed(3)}s`,
@@ -121,21 +137,21 @@ export function Lyrics({ active, letter }: { active: boolean; letter: boolean })
                   data-echo={lineIdx === 0 && secondLineDelay !== null}
                   style={lineStyle}
                 >
-                  {tokens.map((tok, tokIdx) => (
-                    <Fragment key={tokIdx}>
-                      <span
-                        className={styles.lyricWord}
-                        data-script={tok.script}
-                        style={
-                          {
-                            "--delay": `${tok.delay.toFixed(3)}s`,
-                            "--dur": `${tok.duration.toFixed(3)}s`,
-                          } as CSSProperties
-                        }
-                      >
-                        {tok.word}
+                  {chunks.map((chunk, cIdx) => (
+                    <Fragment key={cIdx}>
+                      <span className={styles.lyricWord}>
+                        {chunk.glyphs.map((g, gIdx) => (
+                          <span
+                            key={gIdx}
+                            className={styles.lyricGlyph}
+                            data-script={chunk.script}
+                            style={{ "--delay": `${g.delay.toFixed(3)}s` } as CSSProperties}
+                          >
+                            {g.ch}
+                          </span>
+                        ))}
                       </span>
-                      {tok.spaceAfter ? " " : ""}
+                      {chunk.spaceAfter ? " " : ""}
                     </Fragment>
                   ))}
                 </p>

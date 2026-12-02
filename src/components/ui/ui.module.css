@@ -792,55 +792,44 @@
   }
 }
 
-/* Fluid, slanted feathered ink gradient sweeping at constant velocity across each word —
-   no hard rectangular clip and no start-stop pulsing between words. */
+/* Keeps words intact across line wraps without repainting masks on the CPU. */
 .lyricWord {
-  --delay: 0s;
-  --dur: 0.5s;
-  --ink: -30%;
   display: inline-block;
-  padding: 0.26em 0.16em;
-  margin: -0.26em -0.16em;
-  -webkit-mask-image: linear-gradient(
-    108deg,
-    #000 0%,
-    #000 calc(var(--ink) - 22%),
-    rgb(0 0 0 / 0.52) var(--ink),
-    transparent calc(var(--ink) + 24%)
-  );
-  mask-image: linear-gradient(
-    108deg,
-    #000 0%,
-    #000 calc(var(--ink) - 22%),
-    rgb(0 0 0 / 0.52) var(--ink),
-    transparent calc(var(--ink) + 24%)
-  );
-  animation: inkSweep var(--dur) linear var(--delay) both;
+  white-space: nowrap;
+}
+
+/* 100% GPU-composited letter-by-letter ink flow (opacity + transform only, zero paint spikes). */
+.lyricGlyph {
+  --delay: 0s;
+  display: inline-block;
+  animation: glyphWrite 0.56s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay) both;
 }
 
 /* Emotional anchor words ("I do", "away") bloom inline in warm champagne calligraphy. */
-.lyricWord[data-script="true"] {
+.lyricGlyph[data-script="true"] {
   font-family: var(--script);
   font-style: normal;
   font-size: 1.48em;
   line-height: 0.9;
   letter-spacing: 0;
-  padding-inline: 0.2em;
-  margin-inline: -0.14em;
+  padding-inline: 0.08em;
   color: color-mix(in srgb, var(--accent) 92%, transparent);
   -webkit-text-stroke: 0.2px color-mix(in srgb, var(--accent) 35%, transparent);
   text-shadow:
     0 2px 14px rgb(5 5 7 / 0.98),
     0 0 22px rgb(233 207 166 / 0.24);
+  animation-duration: 0.85s;
 }
 
-@keyframes inkSweep {
+@keyframes glyphWrite {
   from {
-    --ink: -30%;
+    opacity: 0;
+    transform: translate3d(-4px, 2px, 0);
   }
 
   to {
-    --ink: 128%;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -971,9 +960,7 @@
 @media (prefers-reduced-motion: reduce) {
   .lyricLine,
   .lyricLine[data-echo="true"],
-  .lyricWord {
-    -webkit-mask-image: none;
-    mask-image: none;
+  .lyricGlyph {
     animation: none;
   }
 }

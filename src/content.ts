@@ -5,7 +5,7 @@ import type { FlowerId } from "@/lib/flowers/ids";
 // One note per flower. It appears where that flower is tapped.
 const notes: Record<FlowerId, string> = {
   blushPeony: "Peonies take their time to open. So did I. Thank you for waiting.",
-  creamPeony: "This one is for the mornings. I like waking up near you.",
+  creamPeony: "This one is for the mornings. You're always my first thought.",
   blushRose: "A rose, because some things don't need explaining. I love you.",
   creamRose: "For how gentle you are with me, even when I'm not easy.",
   mauveRose: "For every small thing you remember about me. I notice. Every time.",

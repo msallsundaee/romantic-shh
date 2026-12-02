@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { content } from "@/content";
 import { FLOWER_IDS, type FlowerId } from "@/lib/flowers/ids";
@@ -69,17 +69,29 @@ export function Experience() {
     if (skip !== null) openBouquetSound(true, skip);
   }, [skip]);
 
-  const reveal = (flower: FlowerId, at: { x: number; y: number }) => {
-    if (!live) return;
-    chimeFlower(flower, at.x);
-    if (!found.includes(flower)) {
-      const nextCount = found.length + 1;
-      if (nextCount === FLOWER_IDS.length) chimeFinale();
-      else if (nextCount === content.letterAfter) chimeLetterReady();
-    }
-    setNote({ key: performance.now(), flower, ...at });
-    setFound((flowers) => (flowers.includes(flower) ? flowers : [...flowers, flower]));
-  };
+  const reveal = useCallback(
+    (flower: FlowerId, at: { x: number; y: number }) => {
+      if (!live) return;
+      chimeFlower(flower, at.x);
+      if (!found.includes(flower)) {
+        const nextCount = found.length + 1;
+        if (nextCount === FLOWER_IDS.length) chimeFinale();
+        else if (nextCount === content.letterAfter) chimeLetterReady();
+      }
+      setNote({ key: performance.now(), flower, ...at });
+      setFound((flowers) => (flowers.includes(flower) ? flowers : [...flowers, flower]));
+    },
+    [live, found],
+  );
+
+  // Keep `<Scene>` from reconciling all 23 meshes whenever `note` or `found` updates on tap.
+  const revealRef = useRef(reveal);
+  useEffect(() => {
+    revealRef.current = reveal;
+  }, [reveal]);
+  const onTouch = useCallback((flower: FlowerId, at: { x: number; y: number }) => {
+    revealRef.current(flower, at);
+  }, []);
 
   // The keyboard's way in: the next note nobody has found yet, shown over the middle of the bouquet.
   const revealNext = () => {
@@ -116,7 +128,7 @@ export function Experience() {
             startAt={skip ?? undefined}
             onReady={onSceneReady}
             onBloomed={onBloomed}
-            onTouch={reveal}
+            onTouch={onTouch}
           />
         </div>
 
